@@ -9,6 +9,14 @@
   <None Include="tools\csp\**\*.*" CopyToOutputDirectory="PreserveNewest" />
 </ItemGroup>
 
+  <!-- node_modules is gitignored: restore csp_evaluator before copying tools\csp to the output -->
+  <Target Name="RestoreCspTool" BeforeTargets="AssignTargetPaths" Condition="!Exists('tools\csp\node_modules\csp_evaluator\dist\evaluator.js')">
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="tools\csp" />
+    <ItemGroup>
+      <None Include="tools\csp\node_modules\**\*.*" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <Compile Update="UrlListForm.cs">
       <SubType>Form</SubType>

@@ -19,7 +19,7 @@ namespace SecurityHeaderScannerGUI
         static readonly Dictionary<string, string> ReferenceHeaders = new()
         {
             ["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload",
-            ["X-Frame-Options"] = "SAMEORIGIN",
+            ["X-Frame-Options"] = "DENY ou SAMEORIGIN",
             ["Content-Security-Policy"] = "",
             ["X-Content-Type-Options"] = "nosniff",
             ["Referrer-Policy"] = "no-referrer",
@@ -455,8 +455,10 @@ namespace SecurityHeaderScannerGUI
                     }
                     else
                     {
-                        hr.Passed = Normalize(actual) == Normalize(expected);
-                        if (!hr.Passed) hr.Message = "valor diferente";
+                        // DENY (recomendado) e SAMEORIGIN protegem contra clickjacking
+                        var xfo = Normalize(actual);
+                        hr.Passed = xfo == "deny" || xfo == "sameorigin";
+                        if (!hr.Passed) hr.Message = "valor inválido; use DENY ou SAMEORIGIN";
                     }
 
                     headerResults.Add(hr);
@@ -936,9 +938,11 @@ namespace SecurityHeaderScannerGUI
             {
                 if (!it.IsApi) return ReferenceHeaders;
 
-                return ReferenceHeaders
+                var apiHeaders = ReferenceHeaders
                     .Where(kv => ApiOnlyHeaders.Contains(kv.Key))
                     .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+                apiHeaders["X-Frame-Options"] = "DENY"; // APIs: somente DENY
+                return apiHeaders;
             }
 
             var sb = new StringBuilder();
