@@ -551,3 +551,6 @@ lcov.info
 tools/csp/*.crt
 tools/csp/*.pem
 tools/csp/.npmrc
+
+# Relatórios gerados pelo scanner
+Reports/
