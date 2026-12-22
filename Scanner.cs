@@ -748,7 +748,7 @@ namespace SecurityHeaderScannerGUI
                 hr.Passed = false;
 
                 var allDirectives = CspBaseline.MandatoryValues
-                    .Select(k => $"{k.Key} {string.Join(" ", k.Value)}")
+                    .Select(k => CspBaseline.FormatExpected(k.Key))
                     .ToList();
 
                 hr.Expected =
@@ -778,6 +778,13 @@ namespace SecurityHeaderScannerGUI
                 {
                     var values = map[directive];
 
+                    // default-src 'none' é mais restritivo que 'self'.
+                    // Só vale sozinho: o navegador ignora 'none' junto de outras origens.
+                    if (directive == "default-src" &&
+                        values.Count == 1 &&
+                        values[0].Equals("'none'", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
                     if (!values.Any(v => expectedValues.Contains(v, StringComparer.OrdinalIgnoreCase)))
                         wrongValue.Add(directive);
                 }
@@ -794,10 +801,10 @@ namespace SecurityHeaderScannerGUI
                 var expectedParts = new List<string>();
 
                 foreach (var m in missingMandatory)
-                    expectedParts.Add($"{m} {string.Join(" ", CspBaseline.MandatoryValues[m])}");
+                    expectedParts.Add(CspBaseline.FormatExpected(m));
 
                 foreach (var w in wrongValue)
-                    expectedParts.Add($"{w} {string.Join(" ", CspBaseline.MandatoryValues[w])}");
+                    expectedParts.Add(CspBaseline.FormatExpected(w));
 
                 hr.Expected =
                  "<div class='security-baseline'>" +
@@ -1717,5 +1724,10 @@ td.details {
         };
 
         public static readonly string[] RecommendedDirectives = Array.Empty<string>();
+
+        public static string FormatExpected(string directive) =>
+            directive == "default-src"
+                ? "default-src 'none' ou 'self'"
+                : $"{directive} {string.Join(" ", MandatoryValues[directive])}";
     }
 }
